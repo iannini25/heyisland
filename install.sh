@@ -92,11 +92,20 @@ if [ "$USE_SYSTEMD" -eq 1 ]; then
     mkdir -p "$UNIT_DIR"
     sed "s|__HEYISLAND_DIR__|$DIR|g" "$DIR/heyisland.service" > "$UNIT_DIR/heyisland.service"
     if command -v systemctl >/dev/null 2>&1; then
+        systemctl --user import-environment DISPLAY XAUTHORITY 2>/dev/null || true
         systemctl --user daemon-reload
         systemctl --user enable --now heyisland.service
     fi
     echo "ok: HeyIsland systemd user service enabled (logs: journalctl --user -u heyisland)"
 else
+    UNIT_FILE="$HOME/.config/systemd/user/heyisland.service"
+    if [ -f "$UNIT_FILE" ]; then
+        if command -v systemctl >/dev/null 2>&1; then
+            systemctl --user disable --now heyisland.service 2>/dev/null || true
+            systemctl --user daemon-reload 2>/dev/null || true
+        fi
+        rm -f "$UNIT_FILE"
+    fi
     cat > "$HOME/.config/autostart/heyisland.desktop" <<EOF
 [Desktop Entry]
 Type=Application
