@@ -20,7 +20,7 @@ FEATURES = [
      "setup": "sites"},
     {"id": "apps", "name": "Apps and windows", "icon": "applications-system-symbolic", "needs": "offline",
      "what": "Open, switch to and close apps by name.",
-     "say": ["open terminal", "open calculator", "switch to Firefox", "close Spotify"],
+     "say": ["open terminal", "open calculator", "take a screenshot", "brightness up", "brightness down", "switch to Firefox", "close Spotify"],
      "setup": "apps"},
     {"id": "questions", "name": "Questions and live answers", "icon": "dialog-question-symbolic", "needs": "groq",
      "what": "Ask anything. Live things like scores, prices and news are searched on the web. Exchange rates, "

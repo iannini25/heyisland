@@ -56,7 +56,7 @@ def test_take_screenshot(calls, monkeypatch, tmp_path):
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/scrot" if name == "scrot" else None)
     reply = commands.handle("hey jarvis, take a screenshot")
-    assert reply.startswith("Screenshot saved to ")
+    assert reply == "Screenshot saved to Pictures."
     assert len(calls) == 1
     assert calls[0][:2] == ("scrot", "-o")
     assert "Pictures" in calls[0][2]

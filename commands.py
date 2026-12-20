@@ -204,7 +204,7 @@ def handle(text):
         os.makedirs(pictures, exist_ok=True)
         out = os.path.join(pictures, f"screenshot-{datetime.now().strftime('%Y%m%d-%H%M%S')}.png")
         run("scrot", "-o", out)
-        return f"Screenshot saved to {out}."
+        return "Screenshot saved to Pictures."
 
     # Scrolling and browser keys (act on the focused window)
     if re.search(r"scroll (to (the )?)?top", t):

@@ -6,6 +6,7 @@ What changed in each version of HeyIsland. Newest first. Versions follow [Semant
 
 ### Added
 - A demo GIF at the top of the README, and a 1-minute film attached to the 0.3.0 release.
+- Voice commands to take a screenshot (`take a screenshot`) and adjust screen brightness (`brightness up`, `brightness down`).
 
 ## 0.3.0 (17 December 2026)
 
