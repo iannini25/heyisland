@@ -387,7 +387,8 @@ class Features:
             self._add(at, what)
             return f"Reminder at {self._fmt_time(at)}: {what}"
         m = re.fullmatch(
-            r"remind me (?:to (?P<what>.+?) )?(?:(?:(?P<day>today|tomorrow)|on (?P<weekday>monday|tuesday|wednesday|thursday|friday|saturday|sunday)) )?"
+            r"remind me (?:to (?P<what>.+?) )?"
+            r"(?:(?:(?P<day>today|tomorrow)|on (?P<weekday>monday|tuesday|wednesday|thursday|friday|saturday|sunday)) )?"
             r"at (?P<time>noon|midnight|\d{1,2}(?:[: ]\d{2})? ?(?:am|pm|a\.m\.|p\.m\.)?)(?: to (?P<what2>.+))?",
             t,
         )

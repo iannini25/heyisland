@@ -6,6 +6,7 @@ What changed in each version of HeyIsland. Newest first. Versions follow [Semant
 
 ### Added
 - A demo GIF at the top of the README, and a 1-minute film attached to the 0.3.0 release.
+- Natural reminder and timer phrasing such as `remind me in 2 hours to ...`, `remind me at 3pm`, `remind me tomorrow at 9`, and `set a 10 minute timer for ...`.
 
 ## 0.3.0 (17 December 2026)
 

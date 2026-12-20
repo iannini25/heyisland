@@ -1,7 +1,7 @@
-from datetime import datetime as _dt
 import json
 import time
 import tomllib
+from datetime import datetime as _dt
 
 import pytest
 
