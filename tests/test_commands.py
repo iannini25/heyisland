@@ -49,3 +49,92 @@ def test_questions_are_not_commands(calls, question):
 def test_bare_wake_phrase_is_a_quiet_failure():
     with pytest.raises(commands.Failed, match="^$"):
         commands.handle("hey jarvis")
+
+
+def test_lock_screen(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/xflock4" if name == "xflock4" else None)
+    assert commands.handle("hey jarvis, lock the screen") == "Locking the screen."
+    assert calls == [("xflock4",)]
+
+
+def test_lock_screen_falls_back_to_loginctl(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/loginctl" if name == "loginctl" else None)
+    assert commands.handle("lock my screen") == "Locking the screen."
+    assert calls == [("loginctl", "lock-session")]
+
+
+def test_lock_screen_missing_tool_fails_clearly(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="No screen locker found"):
+        commands.handle("lock the screen")
+
+
+def test_open_downloads(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/xdg-open" if name == "xdg-open" else None)
+    assert commands.handle("hey island, open my downloads") == "Opening Downloads."
+    assert calls == [("xdg-open", commands.DOWNLOADS)]
+
+
+def test_open_downloads_missing_tool_fails_clearly(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="xdg-open is not installed"):
+        commands.handle("open my downloads")
+
+
+def test_whats_playing(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/playerctl" if name == "playerctl" else None)
+    monkeypatch.setattr(commands, "run", lambda *a, **k: "Clair de Lune - Debussy" if a[:2] == ("playerctl", "metadata") else "")
+    assert commands.handle("hey jarvis, what's playing") == "Clair de Lune - Debussy"
+
+
+def test_whats_playing_nothing_or_missing_tool(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="playerctl is not installed"):
+        commands.handle("what's playing")
+
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: "/usr/bin/playerctl")
+    monkeypatch.setattr(commands, "run", lambda *a, **k: "")
+    with pytest.raises(commands.Failed, match="Nothing is playing"):
+        commands.handle("what's playing")
+
+
+def test_minimise_all(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/wmctrl" if name == "wmctrl" else None)
+    assert commands.handle("hey island, minimise all") == "Showing desktop."
+    assert calls == [("wmctrl", "-k", "on")]
+
+
+def test_minimise_all_missing_tool(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="wmctrl or xdotool"):
+        commands.handle("minimize all")
+
+
+def test_take_screenshot(calls, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/scrot" if name == "scrot" else None)
+    reply = commands.handle("hey jarvis, take a screenshot")
+    assert reply == "Screenshot saved to Pictures."
+    assert len(calls) == 1
+    assert calls[0][:2] == ("scrot", "-o")
+    assert "Pictures" in calls[0][2]
+
+
+def test_take_screenshot_missing_tool(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="scrot"):
+        commands.handle("take a screenshot")
+
+
+def test_brightness_up_and_down(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/brightnessctl" if name == "brightnessctl" else None)
+    assert commands.handle("brightness up") == "Brighter."
+    assert commands.handle("brightness down") == "Dimmer."
+    assert calls == [("brightnessctl", "set", "+10%"), ("brightnessctl", "set", "10%-")]
+
+
+def test_brightness_missing_tool(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="brightnessctl"):
+        commands.handle("brightness up")

@@ -5,6 +5,7 @@ handle(text) returns a short reply, or None when the text is not a command
 """
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -161,6 +162,13 @@ def handle(text):
         raise Failed("")        # only the wake phrase was heard
 
     # Media
+    if re.fullmatch(r"what(?:'s|s| is) playing(?: now)?", t):
+        if not shutil.which("playerctl"):
+            raise Failed("playerctl is not installed.")
+        info = run("playerctl", "metadata", "--format", "{{title}} - {{artist}}").strip(" -")
+        if not info:
+            raise Failed("Nothing is playing right now.")
+        return info
     if re.fullmatch(r"(pause|stop)( (the )?(video|music|song|movie|it|playback))?", t):
         run("playerctl", "pause"); return "Paused."
     if re.fullmatch(r"(play|resume|continue)( (the )?(video|music|song|movie|it|playback))?", t):
@@ -185,6 +193,26 @@ def handle(text):
     if re.fullmatch(r"(un)?mute( (the )?(sound|volume|audio))?", t):
         run("pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"); return "Done."
 
+    # Brightness
+    if re.fullmatch(r"brightness up|brighter|increase (?:the )?brightness", t):
+        if not shutil.which("brightnessctl"):
+            raise Failed("brightnessctl is not installed.")
+        run("brightnessctl", "set", "+10%"); return "Brighter."
+    if re.fullmatch(r"brightness down|dimmer|lower (?:the )?brightness|decrease (?:the )?brightness", t):
+        if not shutil.which("brightnessctl"):
+            raise Failed("brightnessctl is not installed.")
+        run("brightnessctl", "set", "10%-"); return "Dimmer."
+
+    # Screenshot
+    if re.fullmatch(r"(?:take (?:a )?)?screenshot", t):
+        if not shutil.which("scrot"):
+            raise Failed("Couldn't take a screenshot (is scrot installed?).")
+        pictures = os.path.expanduser("~/Pictures")
+        os.makedirs(pictures, exist_ok=True)
+        out = os.path.join(pictures, f"screenshot-{datetime.now().strftime('%Y%m%d-%H%M%S')}.png")
+        run("scrot", "-o", out)
+        return "Screenshot saved to Pictures."
+
     # Scrolling and browser keys (act on the focused window)
     if re.search(r"scroll (to (the )?)?top", t):
         key("Home"); return "Top."
@@ -208,6 +236,12 @@ def handle(text):
     for pat, k, reply in keymap:
         if re.fullmatch(pat, t):
             key(k); return reply
+    if re.fullmatch(r"(?:minimi[sz]e all(?: windows)?|show(?: the)? desktop)", t):
+        if shutil.which("wmctrl"):
+            run("wmctrl", "-k", "on"); return "Showing desktop."
+        if shutil.which("xdotool"):
+            key("super+d"); return "Showing desktop."
+        raise Failed("wmctrl or xdotool is needed to show the desktop.")
 
     # YouTube
     m = re.fullmatch(r"(?:play|put on|search) (.+?) on youtube", t) or \
@@ -217,11 +251,24 @@ def handle(text):
         return youtube(m.group(1))
 
     # Downloads
+    if re.fullmatch(r"open (?:the |my )?downloads(?: folder)?", t):
+        if not shutil.which("xdg-open"):
+            raise Failed("xdg-open is not installed.")
+        run("xdg-open", DOWNLOADS, wait=False)
+        return "Opening Downloads."
     if re.search(r"download (this|the) (video|page|song)|download this", t):
         url = current_url()
         if not url:
             raise Failed("Couldn't read the link from the browser. Keep the browser in front.")
         download(url); return "Downloading it to your Downloads folder."
+
+    # Lock screen
+    if re.fullmatch(r"lock(?: (?:the|my))? screen", t):
+        if shutil.which("xflock4"):
+            run("xflock4", wait=False); return "Locking the screen."
+        if shutil.which("loginctl"):
+            run("loginctl", "lock-session", wait=False); return "Locking the screen."
+        raise Failed("No screen locker found (install xflock4 or loginctl).")
 
     # Web search
     m = re.fullmatch(r"(?:search|google|look up)(?: for)? (.+)", t)
