@@ -51,6 +51,36 @@ def test_bare_wake_phrase_is_a_quiet_failure():
         commands.handle("hey jarvis")
 
 
+def test_lock_screen(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/xflock4" if name == "xflock4" else None)
+    assert commands.handle("hey jarvis, lock the screen") == "Locking the screen."
+    assert calls == [("xflock4",)]
+
+
+def test_lock_screen_falls_back_to_loginctl(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/loginctl" if name == "loginctl" else None)
+    assert commands.handle("lock my screen") == "Locking the screen."
+    assert calls == [("loginctl", "lock-session")]
+
+
+def test_lock_screen_missing_tool_fails_clearly(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="No screen locker found"):
+        commands.handle("lock the screen")
+
+
+def test_open_downloads(calls, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/xdg-open" if name == "xdg-open" else None)
+    assert commands.handle("hey island, open my downloads") == "Opening Downloads."
+    assert calls == [("xdg-open", commands.DOWNLOADS)]
+
+
+def test_open_downloads_missing_tool_fails_clearly(monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda _name: None)
+    with pytest.raises(commands.Failed, match="xdg-open is not installed"):
+        commands.handle("open my downloads")
+
+
 def test_whats_playing(monkeypatch):
     monkeypatch.setattr(commands.shutil, "which", lambda name: "/usr/bin/playerctl" if name == "playerctl" else None)
     monkeypatch.setattr(commands, "run", lambda *a, **k: "Clair de Lune - Debussy" if a[:2] == ("playerctl", "metadata") else "")
