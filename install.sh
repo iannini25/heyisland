@@ -27,6 +27,14 @@ if [ -n "$missing" ]; then
     echo "On Debian/Ubuntu/Mint: sudo apt install xdotool wmctrl playerctl xclip scrot pulseaudio-utils libnotify-bin libportaudio2 python3-gi gir1.2-xapp-1.0"
     exit 1
 fi
+if [ "${XDG_CURRENT_DESKTOP:-}" != "${XDG_CURRENT_DESKTOP#*GNOME}" ]; then
+    /usr/bin/python3 -c "import gi; gi.require_version('AyatanaAppIndicator3','0.1')" 2>/dev/null \
+        || echo "Tip: for the tray icon on Ubuntu/GNOME: sudo apt install gir1.2-ayatanaappindicator3-0.1"
+fi
+if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
+    echo "Note: this is a Wayland session. Typing keys, switching windows and reading the clipboard need X11"
+    echo "      (choose \"Ubuntu on Xorg\" at the login screen if your Ubuntu offers it)."
+fi
 echo "ok"
 
 say "2/6 Python environment (.venv, Python 3.12)"
@@ -94,9 +102,13 @@ if [ "$USE_SYSTEMD" -eq 1 ]; then
     if command -v systemctl >/dev/null 2>&1; then
         systemctl --user import-environment DISPLAY XAUTHORITY 2>/dev/null || true
         systemctl --user daemon-reload
-        systemctl --user enable --now heyisland.service
+        if pgrep -f "$DIR/app.py" >/dev/null 2>&1; then
+            systemctl --user enable heyisland.service      # HeyIsland is running already: the service takes over at the next login
+        else
+            systemctl --user enable --now heyisland.service
+        fi
     fi
-    echo "ok: HeyIsland systemd user service enabled (logs: journalctl --user -u heyisland)"
+    echo "ok: HeyIsland systemd user service enabled, from the next login at the latest (logs: journalctl --user -u heyisland)"
 else
     UNIT_FILE="$HOME/.config/systemd/user/heyisland.service"
     if [ -f "$UNIT_FILE" ]; then
